@@ -5,9 +5,6 @@ using Nat.API.Models.BR;
 using Nat.API.Properties;
 using Newtonsoft.Json;
 using System.Text;
-using System.Xml;
-using System.Threading.Tasks;
-//using Microsoft.Playwright;
 namespace Applet.Nat.Api.Br.Models
 {
     public class Cuit
@@ -73,15 +70,16 @@ namespace Applet.Nat.Api.Br.Models
                     mioContext.SaveChanges();
                     break;
                 case eTask.GetDocRec:
-                    //string cuit = "20123456789";
-                    //string claveFiscal = "TuClaveSegura123";
-                    //string fechaDesde = "01/02/2026"; 
+                    //string cuit = "23218611699";
+                    //string claveFiscal = "Martin2025";
+                    //string fechaDesde = "01/02/2026";
                     //string fechaHasta = "28/02/2026";
 
-                    //using var playwright = await Playwright.CreateAsync();
+                    //var playwright = await Playwright.CreateAsync();
+
 
                     //// Lanzamos el navegador (Headless = false para ver lo que hace el robot en desarrollo)
-                    //await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+                    //var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
                     //{
                     //    Headless = false,
                     //    SlowMo = 500 // Retraso de 500ms entre acciones para simular comportamiento humano
@@ -170,7 +168,6 @@ namespace Applet.Nat.Api.Br.Models
                     break;
             }
         }
-
         public Encoding GetEncoding()
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

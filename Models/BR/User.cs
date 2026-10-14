@@ -134,16 +134,16 @@ namespace Applet.Nat.Api.Br.Models
                         }
                         ioDcModel.ivblnEnable = true;
                         ioDcModel.ivnrologonFails = 0;
-                        mioContext.Users.Update(ioDcModel);
                         if (string.IsNullOrEmpty(ioDcModel.ivstrUserPwd))
                             ioDcModel.ivstrUserPwd = Chain.Encrypt(ivstrPass ?? string.Empty);
+                        mioContext.Users.Update(ioDcModel);
                         mioContext.SaveChanges();
                         break;
                     }
                 case eTask.Pass:
                     {
-                        string livstr = $"UPDATE users SET struserPass = PWDENCRYPT('{ivstrPass}')  WHERE numUser = {ioDcModel.ivnumUser}";
-                        mioContext.Database.ExecuteSqlRaw(livstr);
+                        ioDcModel.ivstrUserPwd = Chain.Encrypt(ivstrPass ?? string.Empty);
+                        mioContext.Users.Update(ioDcModel);                
                         mioContext.SaveChanges();
                         break;
                     }

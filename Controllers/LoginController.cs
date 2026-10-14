@@ -7,6 +7,7 @@ using Applet.Nat.Api.Static;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.SqlServer.Server;
 using Nat.API.Properties;
 using Newtonsoft.Json;
@@ -65,24 +66,22 @@ namespace Applet.Nat.Api.Controllers
                 return ResponseHelper.Get(-1, lioE);
             }
         }
-        [HttpGet("client")]
-        public async Task<ActionResult> Authorize()
+        [HttpPost("client")]
+        public async Task<ActionResult> ClientAuthorize([FromForm] Oauth2TokenRequest vioOauth2TokenRequest)
         {
             try
             {
-                if (string.IsNullOrEmpty(HttpContext.Request.Headers.Authorization.ToString()))
-                    throw new Exception(Resources.lioE_NoCreds);
-                string[] lcvstrCreds = HttpsHeaderHelper.GetCredencials(AuthenticationHeaderValue.Parse(Request.Headers["Authorization"].ToString() ?? string.Empty));
-                if (lcvstrCreds.Length != 3)
+
+                if (vioOauth2TokenRequest == null || vioOauth2TokenRequest.ivstrGrantType == null || vioOauth2TokenRequest.ivstrClientId == null || vioOauth2TokenRequest.ivstrClientSecret == null)
                     throw new Exception("invalid_request");
-                ClientModel? lioClientModel = mioContext.Clients.Find(lcvstrCreds[1]);
+                ClientModel? lioClientModel = mioContext.Clients.Find(vioOauth2TokenRequest.ivstrClientId);
                 if (lioClientModel == null)
                     throw new Exception("invalid_client");
                 if (!mioContext.Users.Any(x => x.ivnumUser == lioClientModel.ivnumUser && (x.ivblnEnable ?? false)))
                     throw new Exception(Resources.lioE_TokenNo);
-                if (Chain.Decrypt(lioClientModel.ivstrClientSecret ?? string.Empty) != lcvstrCreds[2])
+                if (Chain.Decrypt(lioClientModel.ivstrClientSecret ?? string.Empty) != vioOauth2TokenRequest.ivstrClientSecret)
                     throw new Exception("invalid_client_secret");
-                lioClientModel.ivstrToken = Auth.Get(lioClientModel.ivnumUser ?? 0, mioContext, lcvstrCreds[1]);
+                lioClientModel.ivstrToken = Auth.Get(lioClientModel.ivnumUser ?? 0, mioContext, vioOauth2TokenRequest.ivstrClientId);
                 mioContext.Clients.Update(lioClientModel);
                 mioContext.SaveChanges();
                 return Ok(
@@ -96,6 +95,7 @@ namespace Applet.Nat.Api.Controllers
             }
             catch (Exception lioE)
             {
+                LogHelper.write(lioE);
                 return BadRequest(
                     new Oauth2Response
                     {

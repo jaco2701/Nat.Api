@@ -669,7 +669,7 @@ namespace Applet.Nat.Api.Br.Models
             UxAuth lioUxAuth;
             string livstr;
             FECompUltimoAutorizadoResponse lioFECompUltimoAutorizadoResponse = JsonConvert.DeserializeObject<FECompUltimoAutorizadoResponse>(lioTrackData?.Response?.ToString());
-            if (lioFECompUltimoAutorizadoResponse != null && lioFECompUltimoAutorizadoResponse.Body != null && lioFECompUltimoAutorizadoResponse?.Body?.FECompUltimoAutorizadoResult != null && lioFECompUltimoAutorizadoResponse?.Body?.FECompUltimoAutorizadoResult.CbteNro > 0)
+            if (lioFECompUltimoAutorizadoResponse != null && lioFECompUltimoAutorizadoResponse.Body != null && lioFECompUltimoAutorizadoResponse?.Body?.FECompUltimoAutorizadoResult != null && lioFECompUltimoAutorizadoResponse?.Body?.FECompUltimoAutorizadoResult.CbteNro >= 0)
                 return new UxAuth
                 {
                     ivdtmNode = lioTrack.ivdtmTrack,

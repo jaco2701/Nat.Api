@@ -51,9 +51,12 @@ namespace Applet.Nat.Api.Br.Models
         {
             get
             {
-                string livstrTemplatePath = ListHelper.GetValue("PATH", "template", mioContext);
-                livstrTemplatePath += $"/{ioDcModel.ivlngCuitEmisor}";
-                return Directory.Exists(livstrTemplatePath);
+                if (null == mivblPrintable)
+                {
+                    Cuit lioCuit = new Cuit(ioDcModel.ivlngCuitEmisor, mioContext, mioConfiguration);
+                    mivblPrintable = lioCuit.ioCnfg?.coParameters.FirstOrDefault(x => x.ivstrId == "Print")?.ivstrValue == "1";
+                }
+                return mivblPrintable?? false;
             }
         }
         public bool ivblnIsitMine { get { return ioDcModel.ivstrSR == "S"; } }
@@ -70,6 +73,7 @@ namespace Applet.Nat.Api.Br.Models
         private DocumentUser mioDocumentUser;
         private IRawDocument miIRawDocument;
         private IConfiguration mioConfiguration;
+        private bool? mivblPrintable;
         private string mivstrDisplay
         {
             get

@@ -180,7 +180,6 @@ namespace Applet.Nat.Api.Controllers
                 return ResponseHelper.Get(-1, lioE);
             }
         }
-
         [HttpPost("Upload")]
         public Response Upload([FromBody] DocumentUploadRequest vioDocumentsUpload)
         {

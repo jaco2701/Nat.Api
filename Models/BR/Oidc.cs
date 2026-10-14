@@ -1,4 +1,6 @@
 
+using Microsoft.AspNetCore.Mvc;
+
 namespace Applet.Nat.Api.Br
 {
     public class OidcRequest
@@ -23,5 +25,16 @@ namespace Applet.Nat.Api.Br
         public int? ExpiresIn { get; set; }
         public string? Error { get; set; }
         
+    }
+    public class Oauth2TokenRequest
+    {
+        [FromForm(Name = "grant_type")]
+        public string ivstrGrantType { get; set; }
+
+        [FromForm(Name = "client_id")]
+        public string ivstrClientId { get; set; }
+
+        [FromForm(Name = "client_secret")]
+        public string ivstrClientSecret { get; set; }
     }
 }
