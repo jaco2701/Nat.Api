@@ -78,6 +78,8 @@ namespace Applet.Nat.Api.Br.Models
                 {
                     lioDocumentUser = new DocumentUser();
                     lioDocumentUser.ivblnSaveOnLoad = lioServiceMapper.ivblnSaveOnLoad ?? true;
+                    lioDocumentUser.ivstrInputData = Format.Compress(Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(lioDocToken, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }))));
+
                     lioSbErrors.Clear();
                     foreach (ServiceMapperItem lioServiceMapperItem in lioServiceMapper.coItems?.Where(x => x != null && !string.IsNullOrEmpty(x.ivstrProperty) && !string.IsNullOrEmpty(x.ivstrCoord)) ?? Enumerable.Empty<ServiceMapperItem>())
                     {
@@ -192,11 +194,18 @@ namespace Applet.Nat.Api.Br.Models
                 }
             }
             else
+            {
                 lcoDocumentUser = JsonConvert.DeserializeObject<List<DocumentUser>>(livstr) ?? new List<DocumentUser>();
+                foreach (DocumentUser lioO in lcoDocumentUser)
+                {
+                    livstr = Format.Compress(Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new List<DocumentUser>() { lioO }))));
+                    lioO.ivstrInputData = livstr;
+                }
+            }
+
             short livnroI = 0;
             foreach (DocumentUser lioDocUser in lcoDocumentUser.Where(x=>string.IsNullOrEmpty(x.ivstrLoadErrors)))
             {
-                lioDocUser.ivstrInputData = Format.Compress(Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new List<DocumentUser> { lioDocUser }, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }))));
                 lioDocUser.ivblnTaxInLines = lioServiceMapper.ivblnTaxInLines ?? false;
                 lioDocUser.ivblnCalcPermisoExistente = lioServiceMapper.ivblnCalcPermisoExistente ?? false;
                 if (!string.IsNullOrEmpty(lioDocUser.ivstrCbteModo))

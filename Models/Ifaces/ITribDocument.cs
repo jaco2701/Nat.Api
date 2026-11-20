@@ -12,6 +12,7 @@ namespace Applet.Nat.Api.Ifaces
         void SetContext(NatContext vioContext);
         UxAuth GetAuth();
         Task<double> GetCotizacion(string ivstrCurrency, DateTime livdtm);
+        string ivstrAuthResponse { get; }
         long ivCuitAutorizante { get; }
         string ivstrSR { get; set; }
         bool ivblnCalcNN { get; set; } 

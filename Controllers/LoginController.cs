@@ -66,37 +66,42 @@ namespace Applet.Nat.Api.Controllers
                 return ResponseHelper.Get(-1, lioE);
             }
         }
-        [HttpPost("client")]
-        public async Task<ActionResult> ClientAuthorize([FromForm] Oauth2TokenRequest vioOauth2TokenRequest)
+        [HttpGet("client")]
+        public async Task<ActionResult> GetClientLogin()
         {
             try
             {
-
-                if (vioOauth2TokenRequest == null || vioOauth2TokenRequest.ivstrGrantType == null || vioOauth2TokenRequest.ivstrClientId == null || vioOauth2TokenRequest.ivstrClientSecret == null)
-                    throw new Exception("invalid_request");
-                ClientModel? lioClientModel = mioContext.Clients.Find(vioOauth2TokenRequest.ivstrClientId);
-                if (lioClientModel == null)
-                    throw new Exception("invalid_client");
-                if (!mioContext.Users.Any(x => x.ivnumUser == lioClientModel.ivnumUser && (x.ivblnEnable ?? false)))
-                    throw new Exception(Resources.lioE_TokenNo);
-                if (Chain.Decrypt(lioClientModel.ivstrClientSecret ?? string.Empty) != vioOauth2TokenRequest.ivstrClientSecret)
-                    throw new Exception("invalid_client_secret");
-                lioClientModel.ivstrToken = Auth.Get(lioClientModel.ivnumUser ?? 0, mioContext, vioOauth2TokenRequest.ivstrClientId);
+                string[] lcvstrCreds = HttpsHeaderHelper.GetCredencials(AuthenticationHeaderValue.Parse(Request.Headers["Authorization"]));
+                if (lcvstrCreds == null || lcvstrCreds.Length == 0)
+                    throw new Exception(Resources.lioE_NoCreds);
+                if (lcvstrCreds.Length != 3)
+                    throw new Exception(Resources.lioE_NoCreds);
+                if (string.IsNullOrEmpty(lcvstrCreds[1]))
+                    throw new Exception(Resources.lioE_NoCreds);
+                ClientModel? lioClientModel = mioContext.Clients.Find(lcvstrCreds[1]);
+                if (lioClientModel == null || lioClientModel.ivnumUser==null)
+                    throw new Exception(Resources.lioE_NoCreds);
+                UserModel? lioUserModel = mioContext.Users.Find(lioClientModel.ivnumUser);
+                if (lioUserModel == null || (!lioUserModel.ivblnEnable ?? false))
+                    throw new Exception(Resources.lioE_NoCreds);
+                if (Chain.Decrypt(lioClientModel.ivstrClientSecret ?? string.Empty) != lcvstrCreds[2])
+                    throw new Exception(Resources.lioE_NoCreds);
+                lioClientModel.ivstrToken = Auth.Get(lioClientModel.ivnumUser ?? 0, mioContext, lcvstrCreds[2]);
                 mioContext.Clients.Update(lioClientModel);
                 mioContext.SaveChanges();
                 return Ok(
                     new Oauth2Response
                     {
-                        AccessToken = lioClientModel.ivstrToken,
-                        ExpiresIn = int.Parse(ListHelper.GetValue("Expire", "Token", mioContext)) * 3600,
-                        IdToken = "nat"
+                        access_token = lioClientModel.ivstrToken,
+                        expires_in = int.Parse(ListHelper.GetValue("Expire", "Token", mioContext)) * 3600,
+                        token_type = "Bearer"
                     }
                 );
             }
             catch (Exception lioE)
             {
                 LogHelper.write(lioE);
-                return BadRequest(
+                return Unauthorized(
                     new Oauth2Response
                     {
                         Error = lioE.Message
@@ -104,7 +109,11 @@ namespace Applet.Nat.Api.Controllers
                 );
 
             }
-
+        }
+        [HttpPost("client")]
+        public async Task<ActionResult> ClientAuthorize()
+        {
+            return await GetClientLogin();
         }
         [HttpPost("OidcState")]
         public async Task<Response> OidcState([FromBody] OidcRequest vioOidcRequest)

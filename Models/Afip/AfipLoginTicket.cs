@@ -2,10 +2,10 @@ using System.Text;
 using System.Xml;
 using System.Net;
 using System.Security;
-using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using Applet.Nat.Api.Afip.Token;
 using System.ServiceModel.Channels;
+using System.Security.Cryptography.Pkcs;
 
 namespace Applet.Nat.Api.AFIP.Model
 {

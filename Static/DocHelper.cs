@@ -65,13 +65,12 @@ namespace Applet.Nat.Api.Static
                         if (lioDocumentUser.ivlngCuitEmisor == null || lioDocumentUser.ivlngCuitEmisor == 0) continue;
                         if (string.IsNullOrEmpty(lioDocumentUser.ivstrInputData))
                         {
-                            livstr = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(lioDocumentUser)));
+                            livstr = Format.Compress(Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(lioDocumentUser))));
                             lioDocumentUser.ivstrInputData = livstr;
                         }
                         if (lioDocumentUser.ivblnSaveOnLoad ?? true)
                         {
                             lioDocument = new Document(lioDocumentUser, lioContext, vioConfiguration);
-                            lioDocument.ioDcModel.ivstrInData = lioDocumentUser.ivstrInputData;
                             lioDocument.ioDcModel.ivstrInType = lioFileInfo.Extension.ToLower();
                             lioDocumentUser.ivstrInputData = string.Empty;
                             lioDocument.ioDcModel.ivnroStatus = 10;
@@ -88,7 +87,7 @@ namespace Applet.Nat.Api.Static
                                         ivlngCbte = lioDocumentUser.ivlngCbte,
                                         ivnumPvta = lioDocumentUser.ivnumPvta,
                                         ivnroTipoDoc = lioDocumentUser.ivnroTipoDoc,
-                                        ivnroStatus = 1,
+                                        ivnroStatus = 0,
                                         ivstrDescStatus = "OK",
                                         ivstrIntegracion = lioDocumentUser.ioIntegracion != null ? JsonConvert.SerializeObject(lioDocumentUser.ioIntegracion) : null,
                                         ioDocumentUser = lioDocumentUser
@@ -132,6 +131,21 @@ namespace Applet.Nat.Api.Static
                 }
 
                 return lcoDocumentUserResponse;
+            }
+        }
+        public static string BuildDocumentResponse(long vivlngCuitEmisor, IConfiguration vioConfiguration, ServiceMapper? vioServiceMapper, Exception? vioE)
+        {
+            if (vioE == null) return string.Empty;
+            using NatContext lioContext = NatContext.GetContext(vioConfiguration);
+            {
+                string livstrPathTemplate = $"{ListHelper.GetValue("PATH", "template", lioContext)}";
+                if (vioServiceMapper == null)
+                    livstrPathTemplate += $"/rta.txt";
+                else
+                    livstrPathTemplate += $"/{vivlngCuitEmisor}/{vioServiceMapper.ivstrTemplate}";
+                string livstrRta = File.ReadAllText(livstrPathTemplate);
+                livstrRta = livstrRta.Replace("{ivstrError}", vioE.Message);
+                return livstrRta;
             }
         }
         public static string BuildDocumentResponse(Document vioDocument, IConfiguration vioConfiguration, ServiceMapper vioServiceMapper)
@@ -221,6 +235,16 @@ namespace Applet.Nat.Api.Static
                             break;
                         case "ivstrTrackId":
                             livstr = string.Empty;
+                            break;
+                        case "coMessages":
+                            string livstrE = string.Empty, livstrW = string.Empty;
+                            if (lioAuthNode?.cvstrErrors?.Length > 0)
+                                if (lioServiceMapperItem.ivstrformat == "JsonDescriptionType")
+                                    livstrE = JsonConvert.SerializeObject(lioAuthNode.cvstrErrors.Select(x => new { Type = "Error", Description = x }));
+                            if (lioAuthNode?.cvstrWarnings?.Length > 0)
+                                if (lioServiceMapperItem.ivstrformat == "JsonDescriptionType")
+                                    livstrW = JsonConvert.SerializeObject(lioAuthNode.cvstrWarnings.Select(x => new { Type = "Warning", Description = x }));
+                            livstr = livstrE + (string.IsNullOrEmpty(livstrE) || string.IsNullOrEmpty(livstrW) ? string.Empty : ",") + livstrW;
                             break;
                         default:
                             livstr = string.Empty;

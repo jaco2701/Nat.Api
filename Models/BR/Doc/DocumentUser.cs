@@ -357,6 +357,8 @@ namespace Applet.Nat.Api.Br.Models
         public string? ivstrObs { get; set; }
         public DateTime? ivdtmNode { get; set; }
         public int? ivnumtrack { get; set; }
+        public string[]? cvstrErrors { get; set; }
+        public string[]? cvstrWarnings { get; set; }
 
     }
     public class UxDocumentIntegracion

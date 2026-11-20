@@ -125,7 +125,7 @@ namespace Applet.Nat.Api.Br.Models
                     ivdtmEmision = Format.DateFromUX(vioDocumentUser?.ivstrFechaEmision ?? string.Empty, ListHelper.GetValue("Format", "ApiDtm", mioContext)),
                     ivlngCuitReceptor = vioDocumentUser?.ivlngDocReceptor ?? 0,
                     ivstrWs = vioDocumentUser?.ivstrWs,
-                    ivstrInData = Convert.ToBase64String(Encoding.UTF8.GetBytes(vioDocumentUser?.ivstrInputData ?? string.Empty)),
+                    ivstrInData = vioDocumentUser?.ivstrInputData ?? string.Empty,
                     ivdblImporte = Math.Abs(Math.Round(vioDocumentUser?.ivdblImporteTotal ?? 0, 2)),
                     ivstrIdCliente = vioDocumentUser?.ivstrIdCliente ?? string.Empty,
                     ivstrMoneda = vioDocumentUser?.ivstrMoneda ?? string.Empty,
@@ -149,7 +149,6 @@ namespace Applet.Nat.Api.Br.Models
             );
             if (lioDBDocumentModel == null)
             {
-
                 ioDcModel.ivnroStatus = 10;
                 Cuit lioCuit = new Cuit(iTribDocument.ivCuitAutorizante, mioContext, mioConfiguration);
                 if (lioCuit.ioCnfg == null || lioCuit.ioCnfg.coTemplateVersions == null)
@@ -364,13 +363,16 @@ namespace Applet.Nat.Api.Br.Models
             try
             {
                 short livnroStatus = await iTribDocument.Auth();
-                if (iTribDocument.ivblnCalcNN && livnroStatus != 50)
+                if (iTribDocument.ivblnCalcNN)
                 {
-                    ioDcModel.ivnroStatus = livnroStatus;
-                    return;
+                    if (livnroStatus != 50)
+                        return;
+                    Save();
+                    new DocumentTracking(mioContext, ioDcModel.ivlngDoc)?.addTrack(10,string.Empty);
                 }
                 ioDcModel.ivnroStatus = livnroStatus;
                 Save();
+                new DocumentTracking(mioContext, ioDcModel.ivlngDoc)?.addTrack(ioDcModel.ivnroStatus, iTribDocument.ivstrAuthResponse);
                 if (ivblnIsitMine)
                     await SendResponse();
             }

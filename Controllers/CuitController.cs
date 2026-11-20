@@ -61,7 +61,7 @@ namespace Applet.Nat.Api.Controllers
             try
             {
                 vioCuit.SetDC(mioContext);
-                vioCuit.Task();
+                await vioCuit.Task();
                 return ResponseHelper.Get("OK");
             }
             catch (Exception lioE)

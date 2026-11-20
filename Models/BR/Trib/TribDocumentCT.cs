@@ -165,7 +165,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return mivnroNextStatus;
                 }
@@ -190,7 +189,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = lioconsultarUltimoComprobanteAutorizadoResponse
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                 }
                 return mivnroNextStatus;
             }
@@ -226,7 +224,6 @@ namespace Applet.Nat.Api.Br.Models
                                 Response = ExceptionToResponse(lioE)
                             }
                         );
-                        lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                         LogHelper.write(lioE);
                         return mivnroNextStatus;
                     }
@@ -246,8 +243,6 @@ namespace Applet.Nat.Api.Br.Models
                         Response = lioConsultarResponse
                     }
                 );
-                lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
-
                 return mivnroNextStatus;
             }
             //EL DOCUMENTO ES EL SIGUIENTE  ==> AUTORIZAR
@@ -362,7 +357,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return 40;
                 }
@@ -380,7 +374,6 @@ namespace Applet.Nat.Api.Br.Models
                         Response = lioautorizarComprobanteResponse
                     }
               );
-            lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
             return mivnroNextStatus;
         }
         public void SetContext(NatContext vioContext)
@@ -514,6 +507,7 @@ namespace Applet.Nat.Api.Br.Models
         }
         public long ivCuitAutorizante { get { return mioDcModel.ivlngCuitEmisor; } }
         public string ivstrSR { get; set; } = "S";
+        public string ivstrAuthResponse { get { return mivstrAuthResponse; } }
         public UxAuth GetAuth()
         {
             short[] lcvnroStatusRTA = new short[] { 20, 35, 40, 50 };
@@ -528,7 +522,6 @@ namespace Applet.Nat.Api.Br.Models
                 throw new Exception($"{Resources.lioE_CAERespErr}: ivlngDoc {mioDcModel.ivlngDoc}");
             dynamic lioTrackData = JsonConvert.DeserializeObject(lioTrack.ivstrData);
             UxAuth lioUxAuth;
-            string livstr;
             consultarUltimoComprobanteAutorizadoResponse lioconsultarUltimoComprobanteAutorizadoResponse = JsonConvert.DeserializeObject<consultarUltimoComprobanteAutorizadoResponse>(lioTrackData.Response.ToString());
             if (lioconsultarUltimoComprobanteAutorizadoResponse != null && lioconsultarUltimoComprobanteAutorizadoResponse.consultarUltimoComprobanteAutorizadoReturn != null)
 
@@ -559,22 +552,28 @@ namespace Applet.Nat.Api.Br.Models
             autorizarComprobanteResponse lioautorizarComprobanteResponse = JsonConvert.DeserializeObject<autorizarComprobanteResponse>(lioTrackData?.Response?.ToString());
             if (lioautorizarComprobanteResponse == null || lioautorizarComprobanteResponse.autorizarComprobanteReturn == null || lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse == null)
                 throw new Exception($"{Resources.lioE_CAERespErr}: ivlngDoc {mioDcModel.ivlngDoc}");
-            lioUxAuth = new UxAuth();
-            lioUxAuth.ivdtmNode = lioTrack.ivdtmTrack;
-            lioUxAuth.ivnumtrack = lioTrack.ivnumTrack;
-            lioUxAuth.ivstrAuthCode = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.CAE.ToString();
-            lioUxAuth.ivdtmAuthVenc = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.fechaVencimientoCAE.ToString();
-            lioUxAuth.ivstrAuthType = "CAE";
-            lioUxAuth.ivtrStatusDesc = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.CAE > 0 ? "Autorizado" : "Rechazado";
-            livstr = string.Empty;
+            lioUxAuth = new UxAuth
+            {
+
+                ivdtmNode = lioTrack.ivdtmTrack,
+                ivnumtrack = lioTrack.ivnumTrack,
+                ivstrAuthCode = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.CAE.ToString(),
+                ivdtmAuthVenc = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.fechaVencimientoCAE.ToString(),
+                ivstrAuthType = "CAE",
+                ivtrStatusDesc = lioautorizarComprobanteResponse.autorizarComprobanteReturn.comprobanteResponse.CAE > 0 ? "Autorizado" : "Rechazado",
+                cvstrErrors = new string[] { },
+                cvstrWarnings = new string[] { }
+            };
             if (lioautorizarComprobanteResponse.autorizarComprobanteReturn != null && lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayErrores != null)
-                livstr = string.Join(", ", lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayErrores.Select(x => $"{x.codigo}:{x.descripcion}"));
-            lioUxAuth.ivstrErrors = livstr;
-            livstr = string.Empty;
+            {
+                lioUxAuth.ivstrErrors = string.Join(", ", lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayErrores.Select(x => $"{x.codigo}:{x.descripcion}"));
+                lioUxAuth.cvstrErrors = lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayErrores.Select(x => $"{x.codigo}:{x.descripcion}").ToArray();
+            }
             if (lioautorizarComprobanteResponse.autorizarComprobanteReturn != null && lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayObservaciones != null)
-                livstr = string.Join(", ", lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayObservaciones.Select(x => $"{x.codigo}:{x.descripcion}"));
-            lioUxAuth.ivstrErrors += livstr;
-            lioUxAuth.ivstrObs = livstr;
+            {
+                lioUxAuth.ivstrObs = string.Join(", ", lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayObservaciones.Select(x => $"{x.codigo}:{x.descripcion}"));
+                lioUxAuth.cvstrWarnings = lioUxAuth.cvstrErrors.Concat(lioautorizarComprobanteResponse.autorizarComprobanteReturn.arrayObservaciones.Select(x => $"{x.codigo}:{x.descripcion}")).ToArray();
+            }
             return lioUxAuth;
         }
         #endregion

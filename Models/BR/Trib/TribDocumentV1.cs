@@ -47,6 +47,8 @@ namespace Applet.Nat.Api.Br.Models
         public bool? ivblnTaxInLines { get; set; }
         public bool ivblnCalcNN { get; set; } = false;
         public long ivlngCbte { get; set; }
+        public string ivstrAuthResponse { get { return mivstrAuthResponse; } }
+
         #endregion
         #region PRIVATE PROPS
         private NatContext mioContext { get; set; }
@@ -208,7 +210,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return mivnroNextStatus;
                 }
@@ -237,7 +238,6 @@ namespace Applet.Nat.Api.Br.Models
                                 Response = lioFECompUltimoAutorizadoResponse
                             }
                         );
-                        lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     }
                     return mivnroNextStatus;
                 }
@@ -277,7 +277,6 @@ namespace Applet.Nat.Api.Br.Models
                                     Response = ExceptionToResponse(lioE)
                                 }
                             );
-                            lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
                             LogHelper.write(lioE);
                             return mivnroNextStatus;
                         }
@@ -295,7 +294,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = lioFECompConsultarResponse
                         }
                     );
-                    lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     return mivnroNextStatus;
                 }
             }
@@ -447,7 +445,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse); LogHelper.write(lioE);
                     return 40;
                 }
             }
@@ -471,13 +468,6 @@ namespace Applet.Nat.Api.Br.Models
                     Response = lioFECAESolicitarResponse
                 }
             );
-            if (ivblnCalcNN && mivnroNextStatus == 50) // si autonumera y lo autoriza se crea el documento
-            {
-                Document lioDocument = new Document(mioDcModel, mioContext);
-                lioDocument.Save();
-                lioDocumentTracking = new DocumentTracking(mioContext, lioDocument.ioDcModel.ivlngDoc);
-            }
-            lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
             return mivnroNextStatus;
         }
         public void SetContext(NatContext vioContext)
@@ -691,18 +681,30 @@ namespace Applet.Nat.Api.Br.Models
                 lioUxAuth.ivdtmAuthVenc = lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp?[0].CAEFchVto;
                 lioUxAuth.ivstrAuthType = "CAE";
                 lioUxAuth.ivtrStatusDesc = string.IsNullOrEmpty(lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp?[0].CAE) ? "Rechazado" : "Autorizado";
+                lioUxAuth.cvstrErrors = new string[] { };
+                lioUxAuth.cvstrWarnings = new string[] { };
+
                 livstr = string.Empty;
                 if (lioFECAESolicitarResponse.Body.FECAESolicitarResult.Errors != null)
+                {
                     livstr = string.Join(", ", lioFECAESolicitarResponse.Body.FECAESolicitarResult.Errors.Select(x => $"{x.Code}:{x.Msg}"));
+                    lioUxAuth.cvstrErrors = lioUxAuth.cvstrErrors.Concat(lioFECAESolicitarResponse.Body.FECAESolicitarResult.Errors.Select(x => $"{x.Code}:{x.Msg}")).ToArray();
+                }
                 lioUxAuth.ivstrErrors = livstr;
                 livstr = string.Empty;
                 if (lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp != null && lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp.Length > 0)
                     for (int i = 0; i < lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp.Length; i++)
                         if (lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp[i].Observaciones != null)
+                        {
                             livstr += string.Join(", ", lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp[i].Observaciones.Select(x => $"{x.Code}:{x.Msg}"));
+                            lioUxAuth.cvstrErrors = lioUxAuth.cvstrErrors.Concat(lioFECAESolicitarResponse.Body.FECAESolicitarResult.FeDetResp[i].Observaciones.Select(x => $"{x.Code}:{x.Msg}")).ToArray();
+                        }
                 lioUxAuth.ivstrErrors += livstr;
                 if (lioFECAESolicitarResponse.Body.FECAESolicitarResult.Events != null)
+                {
                     livstr += string.Join(", ", lioFECAESolicitarResponse.Body.FECAESolicitarResult.Events.Select(x => $"{x.Code}:{x.Msg}"));
+                    lioUxAuth.cvstrWarnings = lioUxAuth.cvstrWarnings.Concat(lioFECAESolicitarResponse.Body.FECAESolicitarResult.Events.Select(x => $"{x.Code}:{x.Msg}")).ToArray();
+                }
                 lioUxAuth.ivstrObs = livstr;
                 return lioUxAuth;
             }
@@ -717,15 +719,28 @@ namespace Applet.Nat.Api.Br.Models
             lioUxAuth.ivstrAuthType = "CAE";
             lioUxAuth.ivtrStatusDesc = string.IsNullOrEmpty(lioFECompConsultarResponse.Body.FECompConsultarResult.ResultGet.CodAutorizacion) ? "Rechazado" : "Autorizado";
             livstr = string.Empty;
+            lioUxAuth.cvstrErrors = new string[] { };
+            lioUxAuth.cvstrWarnings = new string[] { };
+
             if (lioFECompConsultarResponse.Body.FECompConsultarResult.Errors != null)
+            {
                 livstr = string.Join(", ", lioFECompConsultarResponse.Body.FECompConsultarResult.Errors.Select(x => $"{x.Code}:{x.Msg}"));
+                lioUxAuth.cvstrErrors = lioFECompConsultarResponse.Body.FECompConsultarResult.Errors.Select(x => $"{x.Code}:{x.Msg}").ToArray();
+            }
             lioUxAuth.ivstrErrors = livstr;
             livstr = string.Empty;
             if (lioFECompConsultarResponse.Body.FECompConsultarResult.ResultGet.Observaciones != null)
+            {
                 livstr = string.Join(", ", lioFECompConsultarResponse.Body.FECompConsultarResult.ResultGet.Observaciones.Select(x => $"{x.Code}:{x.Msg}"));
+                lioUxAuth.cvstrErrors = lioUxAuth.cvstrErrors.Concat(lioFECompConsultarResponse.Body.FECompConsultarResult.ResultGet.Observaciones.Select(x => $"{x.Code}:{x.Msg}")).ToArray();
+            }
+
             lioUxAuth.ivstrErrors += livstr;
             if (lioFECompConsultarResponse.Body.FECompConsultarResult.Events != null)
+            {
                 livstr += string.Join(", ", lioFECompConsultarResponse.Body.FECompConsultarResult.Events.Select(x => $"{x.Code}:{x.Msg}"));
+                lioUxAuth.cvstrWarnings = lioFECompConsultarResponse.Body.FECompConsultarResult.Events.Select(x => $"{x.Code}:{x.Msg}").ToArray();
+            }
             lioUxAuth.ivstrObs = livstr;
             return lioUxAuth;
         }

@@ -1,6 +1,7 @@
 ﻿using Applet.Nat.Api.DC;
 using Applet.Nat.Api.Ifaces;
 using Applet.Nat.Api.Static;
+using Microsoft.Playwright;
 using Nat.API.Models.BR;
 using Nat.API.Properties;
 using Newtonsoft.Json;
@@ -70,104 +71,199 @@ namespace Applet.Nat.Api.Br.Models
                     mioContext.SaveChanges();
                     break;
                 case eTask.GetDocRec:
-                    //string cuit = "23218611699";
-                    //string claveFiscal = "Martin2025";
-                    //string fechaDesde = "01/02/2026";
-                    //string fechaHasta = "28/02/2026";
-
-                    //var playwright = await Playwright.CreateAsync();
+                    string cuit = "23218611699";
+                    string claveFiscal = "Martin2025";
+                    string fechaDesde = "01/10/2026";
+                    string fechaHasta = "28/11/2026";
 
 
-                    //// Lanzamos el navegador (Headless = false para ver lo que hace el robot en desarrollo)
-                    //var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-                    //{
-                    //    Headless = false,
-                    //    SlowMo = 500 // Retraso de 500ms entre acciones para simular comportamiento humano
-                    //});
+                    string LoginUrl = "https://auth.afip.gob.ar/contribuyente_/login.xhtml";
 
-                    //var context = await browser.NewContextAsync();
-                    //var page = await context.NewPageAsync();
+                    var playwright = await Playwright.CreateAsync();
+                    var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+                    {
+                        Channel = "msedge",
+                        Headless = false,
+                        SlowMo = 500 // Retraso de 500ms entre acciones para simular comportamiento humano
+                    });
 
-                    //try
-                    //{
-                    //    Console.WriteLine("1. Iniciando sesión en ARCA...");
-                    //    await page.GotoAsync("https://afip.gob.ar");
+                    var context = await browser.NewContextAsync();
+                    var page = await context.NewPageAsync();
 
-                    //    // Ingreso de CUIT
-                    //    await page.FillAsync("#F1\\:username", cuit);
-                    //    await page.ClickAsync("#F1\\:btnSiguiente");
+                    try
+                    {
+                        // ─── 1. LOGIN ───────────────────────────────────────────────
+                        await page.GotoAsync(LoginUrl);
 
-                    //    // Ingreso de Clave Fiscal
-                    //    await page.FillAsync("#F1\\:password", claveFiscal);
-                    //    await page.ClickAsync("#F1\\:btnIngresar");
+                        // Paso 1: Ingresar CUIT
+                        await page.FillAsync("#F1\\:username", cuit);
+                        await page.ClickAsync("#F1\\:btnSiguiente");
 
-                    //    // Esperar a que cargue el panel principal (Home)
-                    //    await page.WaitForURLAsync("**/zonaPrivada.xhtml**");
-                    //    Console.WriteLine("¡Login exitoso!");
+                        // Ingreso de Clave Fiscal
+                        await page.FillAsync("#F1\\:password", claveFiscal);
+                        await page.ClickAsync("#F1\\:btnIngresar");
+                        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-                    //    Console.WriteLine("2. Buscando el servicio 'Mis Comprobantes'...");
-                    //    // Usamos un selector robusto basado en el texto del servicio
-                    //    var servicioMisComprobantes = page.Locator("text=Mis Comprobantes");
-                    //    await servicioMisComprobantes.ScrollIntoViewIfNeededAsync();
+                        //// Paso 3 (opcional): Segundo factor / OTP
+                        //var otpInput = page.Locator("#otp, input[name='otp'], input[name='token']");
+                        //if (await otpInput.CountAsync() > 0)
+                        //{
+                        //    if (otp == null)
+                        //    {
+                        //        // Esperar que el usuario ingrese el código manualmente
+                        //        Console.WriteLine("⚠️  Se requiere código OTP. Ingresalo en el navegador...");
+                        //        await otpInput.First.WaitForAsync(new LocatorWaitForOptions
+                        //        {
+                        //            State = WaitForSelectorState.Visible,
+                        //            Timeout = 60000
+                        //        });
+                        //        // Dar tiempo al usuario para tipear
+                        //        await Task.Delay(10000);
+                        //    }
+                        //    else
+                        //    {
+                        //        await otpInput.First.FillAsync(otp);
+                        //        await page.ClickAsync("button[type='submit']");
+                        //    }
+                        //}
 
-                    //    // ARCA abre los servicios en pestañas nuevas. Capturamos la nueva pestaña al hacer clic:
-                    //    var waitForTargetTask = context.WaitForPageAsync();
-                    //    await servicioMisComprobantes.ClickAsync();
-                    //    var nuevaPestana = await waitForTargetTask;
+                        // Esperar redirección al portal
+                        await page.WaitForURLAsync("**/portal**", new PageWaitForURLOptions { Timeout = 30000 });
+                        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-                    //    // Esperar que la nueva pestaña cargue completamente
-                    //    await nuevaPestana.WaitForLoadStateAsync(LoadState.NetworkIdle);
-                    //    Console.WriteLine("Accedido al módulo Mis Comprobantes.");
+                        // ─── 2. NAVEGAR A MIS COMPROBANTES ──────────────────────────
+                        // Opción A: Usar el buscador del portal
+                        var buscador = page.Locator("input[placeholder*='busca'], input[name*='search'], #buscador");
+                        if (await buscador.CountAsync() > 0)
+                        {
+                            await buscador.First.FillAsync("Mis Comprobantes");
+                            await buscador.First.PressAsync("Enter");
+                            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-                    //    Console.WriteLine("3. Entrando a Comprobantes Recibidos...");
-                    //    // ID interno del botón Recibidos en el portal
-                    //    await nuevaPestana.ClickAsync("#btnRecibidos");
-                    //    await nuevaPestana.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+                            // Clic en el resultado
+                            await page.ClickAsync("text=Mis Comprobantes");
+                            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+                        }
+                        // ─── 3. SELECCIONAR "EMITIDOS" ──────────────────────────────
+                        await page.ClickAsync("text=Emitidos");
+                        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-                    //    Console.WriteLine("4. Parametrizando el rango de fechas...");
-                    //    // Llenar campos de fechas
-                    //    await nuevaPestana.FillAsync("#fechaComprobanteFiltro", fechaDesde);
-                    //    // Presionar Enter o Tab suele activar el formateador interno de la web de ARCA
-                    //    await nuevaPestana.Keyboard.PressAsync("Tab");
+                        // ─── 4. APLICAR FILTROS (opcional) ──────────────────────────
+                        if (!string.IsNullOrEmpty(fechaDesde))
+                        {
+                            var desde = page.Locator("input[name*='fechaDesde'], input[placeholder*='Desde'], #desde");
+                            if (await desde.CountAsync() > 0)
+                                await desde.First.FillAsync(fechaDesde);
+                        }
 
-                    //    // En ocasiones ARCA requiere hacer clic o limpiar antes de rellenar el hasta:
-                    //    await nuevaPestana.FocusAsync("#fechaComprobanteHastaFiltro");
-                    //    await nuevaPestana.FillAsync("#fechaComprobanteHastaFiltro", fechaHasta);
-                    //    await nuevaPestana.Keyboard.PressAsync("Tab");
+                        if (!string.IsNullOrEmpty(fechaHasta))
+                        {
+                            var hasta = page.Locator("input[name*='fechaHasta'], input[placeholder*='Hasta'], #hasta");
+                            if (await hasta.CountAsync() > 0)
+                                await hasta.First.FillAsync(fechaHasta);
+                        }
 
-                    //    Console.WriteLine("5. Ejecutando la búsqueda...");
-                    //    await nuevaPestana.ClickAsync("#btnBuscar");
+                        // Aplicar filtros
+                        var btnFiltrar = page.Locator("button:has-text('Filtrar'), button:has-text('Buscar'), button:has-text('Consultar')");
+                        if (await btnFiltrar.CountAsync() > 0)
+                        {
+                            await btnFiltrar.First.ClickAsync();
+                            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+                        }
 
-                    //    // Esperar a que la tabla o los botones de exportación aparezcan
-                    //    await nuevaPestana.WaitForSelectorAsync(".botones-exportar", new PageWaitForSelectorOptions { Timeout = 15000 });
+                        // ─── 5. EXTRAER DATOS ───────────────────────────────────────
+                        // Opción A: Descargar CSV/Excel
+                        var btnDescargar = page.Locator("a:has-text('CSV'), a:has-text('Excel'), button:has-text('Descargar'), a[download]");
+                        if (await btnDescargar.CountAsync() > 0)
+                        {
+                            //using var downloadTask = page.WaitForDownloadAsync(btnDescargar.First.ClickAsync());
+                            //var download = await downloadTask;
+                            //string archivo = Path.Combine(Path.GetTempPath(), download.SuggestedFilename);
+                            //await download.SaveAsAsync(archivo);
+                            //Console.WriteLine($"✅ Descargado: {archivo}");
+                        }
 
-                    //    Console.WriteLine("6. Descargando reporte en formato CSV / Excel...");
-                    //    // Capturar el evento de descarga al hacer clic en el botón de Excel/CSV de la página
-                    //    var waitForDownloadTask = nuevaPestana.WaitForDownloadAsync();
+                        // Opción B: Extraer de la tabla HTML
+                        //  return await ExtraerDeTabla(page);
 
-                    //    // Selector del botón "CSV" o "Excel" dentro de la botonera de ARCA
-                    //    await nuevaPestana.ClickAsync("button.dt-button.buttons-csv");
-
-                    //    var download = await waitForDownloadTask;
-
-                    //    // Guardar el archivo en el directorio local
-                    //    string rutaDestino = Path.Combine(Directory.GetCurrentDirectory(), $"comprobantes_recibidos_{cuit}.csv");
-                    //    await download.SaveAsAsync(rutaDestino);
-
-                    //    Console.WriteLine($"\n[ÉXITO] Archivo descargado correctamente en: {rutaDestino}");
-                    //}
-                    //catch (Exception ex)
-                    //{
-                    //    Console.WriteLine($"\n[ERROR] El proceso falló: {ex.Message}");
-                    //}
-                    //finally
-                    //{
-                    //    await context.CloseAsync();
-                    //    await browser.CloseAsync();
-                    //}
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"\n[ERROR] El proceso falló: {ex.Message}");
+                    }
+                    finally
+                    {
+                        await context.CloseAsync();
+                        await browser.CloseAsync();
+                    }
                     break;
             }
         }
+
+        //private async Task<List<Comprobante>> ExtraerDeTabla(Page page)
+        //{
+        //    var comprobantes = new List<Comprobante>();
+        //    var filas = page.Locator("table tbody tr");
+        //    int totalFilas = await filas.CountAsync();
+
+        //    for (int i = 0; i < totalFilas; i++)
+        //    {
+        //        var fila = filas.Nth(i);
+        //        var celdas = fila.Locator("td");
+        //        int totalCeldas = await celdas.CountAsync();
+
+        //        if (totalCeldas >= 5)
+        //        {
+        //            comprobantes.Add(new Comprobante
+        //            {
+        //                Fecha = await celdas.Nth(0).InnerTextAsync(),
+        //                Tipo = await celdas.Nth(1).InnerTextAsync(),
+        //                PuntoVenta = await celdas.Nth(2).InnerTextAsync(),
+        //                Numero = await celdas.Nth(3).InnerTextAsync(),
+        //                Total = await celdas.Nth(4).InnerTextAsync()
+        //            });
+        //        }
+        //    }
+
+        //    return comprobantes;
+        //}
+
+        //private List<Comprobante> ParseCSV(string archivo)
+        //{
+        //    var result = new List<Comprobante>();
+        //    var lineas = File.ReadAllLines(archivo);
+        //    foreach (var linea in lineas.Skip(1)) // Saltar header
+        //    {
+        //        var cols = linea.Split(',');
+        //        if (cols.Length >= 5)
+        //        {
+        //            result.Add(new Comprobante
+        //            {
+        //                Fecha = cols[0].Trim(),
+        //                Tipo = cols[1].Trim(),
+        //                PuntoVenta = cols[2].Trim(),
+        //                Numero = cols[3].Trim(),
+        //                Total = cols[4].Trim()
+        //            });
+        //        }
+        //    }
+        //    return result;
+        //}
+
+
+        //public class Comprobante
+        //{
+        //    public string Fecha { get; set; } = "";
+        //    public string Tipo { get; set; } = "";
+        //    public string PuntoVenta { get; set; } = "";
+        //    public string Numero { get; set; } = "";
+        //    public string Total { get; set; } = "";
+
+        //    public override string ToString() =>
+        //        $"{Fecha} | {Tipo} | PV {PuntoVenta} | N° {Numero} | ${Total}";
+        //}
+
+
         public Encoding GetEncoding()
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

@@ -27,6 +27,7 @@ namespace Applet.Nat.BR
         private DocumentModel mioDcModel { get; set; }
         private string mivstrAuthResponse { get; set; }
         private short mivnroNextStatus { get; set; }
+        public string ivstrAuthResponse { get { return mivstrAuthResponse; } }
         #endregion
         #region PUBLIC PROPS
         public short ivnroConcepto { get; set; }
@@ -265,7 +266,6 @@ namespace Applet.Nat.BR
                             Response = lioconsultarUltimoComprobanteAutorizadoResponse
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     return mivnroNextStatus;
                 }
                 //EL DOCUMENTO ES MENOR AL ULTIMO AUTORIZADO  ==> CONSULTAR CAE
@@ -297,7 +297,6 @@ namespace Applet.Nat.BR
                             Response = lioconsultarUltimoComprobanteAutorizadoResponse
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     return mivnroNextStatus;
                 }
             }
@@ -418,13 +417,6 @@ namespace Applet.Nat.BR
                     Response = lioautorizarComprobanteResponse
                 }
             );
-            if (ivblnCalcNN && mivnroNextStatus == 50) // si autonumera y lo autoriza se crea el documento
-            {
-                Document lioDocument = new Document(mioDcModel, mioContext);
-                lioDocument.Save();
-                lioDocumentTracking = new DocumentTracking(mioContext, lioDocument.ioDcModel.ivlngDoc);
-            }
-            lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
             return mivnroNextStatus;
         }
         public UxAuth GetAuth()

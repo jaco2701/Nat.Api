@@ -37,7 +37,7 @@ namespace Applet.Nat.Api.Br.Models
         private DocumentModel mioDcModel { get; set; }
         private string mivstrAuthResponse { get; set; }
         private short mivnroNextStatus { get; set; }
-
+        public string ivstrAuthResponse { get { return mivstrAuthResponse; } }
         #endregion
         #region PUBLICS METHODS
         public void SetData(DocumentUser vioDocumentUser)
@@ -108,7 +108,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return mivnroNextStatus;
                 }
@@ -128,7 +127,6 @@ namespace Applet.Nat.Api.Br.Models
                     Response = lioCmpResponse
                 }
             );
-            lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
             return mivnroNextStatus;
         }
         public void SetContext(NatContext vioContext)

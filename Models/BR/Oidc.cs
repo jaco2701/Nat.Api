@@ -19,10 +19,10 @@ namespace Applet.Nat.Api.Br
     }
     public class Oauth2Response
     {
-        public string? AccessToken { get; set; }
+        public string? access_token { get; set; }
         public string? RefreshToken { get; set; }
-        public string? IdToken { get; set; }
-        public int? ExpiresIn { get; set; }
+        public string? token_type { get; set; }
+        public int? expires_in { get; set; }
         public string? Error { get; set; }
         
     }

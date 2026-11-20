@@ -49,6 +49,7 @@ namespace Applet.Nat.Api.Br.Models
         public string ivstrSR { get; set; } = "S";
         public bool ivblnCalcNN { get; set; } = false;
         public long ivlngCbte { get; set; }
+        public string ivstrAuthResponse { get { return mivstrAuthResponse; } }
         #endregion
         #region PRIVATE PROPS
         private NatContext mioContext { get; set; }
@@ -98,15 +99,15 @@ namespace Applet.Nat.Api.Br.Models
                     coItems.Add(
                          new DocumentItem
                          {
-                             ivdblBonificaion = lioO.ivdblBonificaion,
-                             ivdblCantidad = lioO.ivdblCantidad,
+                             ivdblBonificaion = lioO.ivdblBonificaion ?? 0,
+                             ivdblCantidad = lioO.ivdblCantidad ?? 0,
                              ivdblImporteIVA = lioO.ivdblImporteIVA ?? 0,
                              ivdblImporteTotal = lioO.ivdblImporteTotal ?? 0,
                              ivdblPrecioUnitario = lioO.ivdblPrecioUnitario ?? 0,
-                             ivnroTipoIVA = lioO.ivnroTipoIVA,
-                             ivnroUM = lioO.ivnroUM,
-                             ivstrCodigo = lioO.ivstrId.ToString(),
-                             ivstrDescripcion = lioO.ivstrDescripcion
+                             ivnroTipoIVA = lioO.ivnroTipoIVA ?? 0,
+                             ivnroUM = lioO.ivnroUM ?? 0,
+                             ivstrCodigo = lioO.ivstrId?? string.Empty,
+                             ivstrDescripcion = lioO.ivstrDescripcion ?? string.Empty
                          });
             }
             if (vioDocumentUser.coPermisosExp != null && vioDocumentUser.coPermisosExp.Count > 0)
@@ -240,7 +241,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return mivnroNextStatus;
                 }
@@ -267,7 +267,6 @@ namespace Applet.Nat.Api.Br.Models
                                 Response = lioFEXResponseLast_CMP
                             }
                         );
-                        lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     }
                     return mivnroNextStatus;
                 }
@@ -307,7 +306,6 @@ namespace Applet.Nat.Api.Br.Models
                                     Response = ExceptionToResponse(lioE)
                                 }
                             );
-                            lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                             LogHelper.write(lioE);
                             return mivnroNextStatus;
                         }
@@ -325,7 +323,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = lioFEXGetCMPResponse
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     return mivnroNextStatus;
                 }
             }
@@ -448,7 +445,6 @@ namespace Applet.Nat.Api.Br.Models
                             Response = ExceptionToResponse(lioE)
                         }
                     );
-                    lioDocumentTracking.addTrack(mivnroNextStatus, mivstrAuthResponse);
                     LogHelper.write(lioE);
                     return 40;
                 }
@@ -466,13 +462,6 @@ namespace Applet.Nat.Api.Br.Models
                     Response = lioFEXResponseAuthorize
                 }
             );
-            if (ivblnCalcNN && mivnroNextStatus == 50) // si autonumera y lo autoriza se crea el documento
-            {
-                Document lioDocument = new Document(mioDcModel, mioContext);
-                lioDocument.Save();
-                lioDocumentTracking = new DocumentTracking(mioContext, lioDocument.ioDcModel.ivlngDoc);
-            }
-            lioDocumentTracking?.addTrack(mivnroNextStatus, mivstrAuthResponse);
             return mivnroNextStatus;
         }
         public void SetContext(NatContext vioContext)
@@ -517,7 +506,9 @@ namespace Applet.Nat.Api.Br.Models
                     ivstrAuthType = "CAE",
                     ivtrStatusDesc = string.IsNullOrEmpty(lioFEXResponseAuthorize?.FEXResultAuth?.Cae) ? "Rechazado" : "Autorizado",
                     ivstrErrors = lioFEXResponseAuthorize?.FEXErr != null ? $"{lioFEXResponseAuthorize.FEXErr.ErrCode}:{lioFEXResponseAuthorize.FEXErr.ErrMsg}" : string.Empty,
-                    ivstrObs = lioFEXResponseAuthorize?.FEXEvents != null ? $"{lioFEXResponseAuthorize.FEXEvents.EventCode}:{lioFEXResponseAuthorize.FEXEvents.EventMsg}" : string.Empty
+                    ivstrObs = lioFEXResponseAuthorize?.FEXEvents != null ? $"{lioFEXResponseAuthorize.FEXEvents.EventCode}:{lioFEXResponseAuthorize.FEXEvents.EventMsg}" : string.Empty,
+                    cvstrErrors = new string[] { lioFEXResponseAuthorize?.FEXErr != null ? $"{lioFEXResponseAuthorize.FEXErr.ErrCode}:{lioFEXResponseAuthorize.FEXErr.ErrMsg}" : string.Empty },
+                    cvstrWarnings = new string[] { lioFEXResponseAuthorize?.FEXEvents != null ? $"{lioFEXResponseAuthorize.FEXEvents.EventCode}:{lioFEXResponseAuthorize.FEXEvents.EventMsg}" : string.Empty }
                 };
             FEXGetCMPResponse lioFEXGetCMPResponse = JsonConvert.DeserializeObject<FEXGetCMPResponse>(lioTrackData.Response.ToString());
             if (lioFEXGetCMPResponse == null || lioFEXGetCMPResponse.FEXResultGet == null)
@@ -531,7 +522,9 @@ namespace Applet.Nat.Api.Br.Models
                 ivstrAuthType = "CAE",
                 ivtrStatusDesc = string.IsNullOrEmpty(lioFEXGetCMPResponse.FEXResultGet.Cae) ? "Rechazado" : "Autorizado",
                 ivstrErrors = lioFEXGetCMPResponse.FEXErr != null ? $"{lioFEXGetCMPResponse.FEXErr.ErrCode}:{lioFEXGetCMPResponse.FEXErr.ErrMsg}" : string.Empty,
-                ivstrObs = lioFEXGetCMPResponse.FEXEvents != null ? $"{lioFEXGetCMPResponse.FEXEvents.EventCode}:{lioFEXGetCMPResponse.FEXEvents.EventMsg}" : string.Empty
+                ivstrObs = lioFEXGetCMPResponse.FEXEvents != null ? $"{lioFEXGetCMPResponse.FEXEvents.EventCode}:{lioFEXGetCMPResponse.FEXEvents.EventMsg}" : string.Empty,
+                cvstrErrors= new string[] { lioFEXGetCMPResponse.FEXErr != null ? $"{lioFEXGetCMPResponse.FEXErr.ErrCode}:{lioFEXGetCMPResponse.FEXErr.ErrMsg}" : string.Empty },
+                cvstrWarnings= new string[] { lioFEXGetCMPResponse.FEXEvents != null ? $"{lioFEXGetCMPResponse.FEXEvents.EventCode}:{lioFEXGetCMPResponse.FEXEvents.EventMsg}" : string.Empty }
             };
         }
         public void Validate()
