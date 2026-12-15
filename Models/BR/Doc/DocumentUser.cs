@@ -69,6 +69,7 @@ namespace Applet.Nat.Api.Br.Models
         [JsonProperty("Autorizar")] public bool? ivblnAuth { get; set; }
         [JsonProperty("Misc")] public List<UxMisc>? ioMisc { get; set; } // Lista de permisos de exportaci�n asociados al documento
         [JsonIgnore] public bool? ivblnTaxInLines { get; set; }
+        [JsonIgnore] public bool? ivblnCalcNN { get; set; }
         [JsonIgnore] public bool? ivblnCalcPermisoExistente { get; set; }
         [JsonIgnore] public string? ivstrDocReceptor { get; set; }
         [JsonIgnore] public UxDocumentIntegracion? ioIntegracion { get; set; } // Datos de integraci�n del documento

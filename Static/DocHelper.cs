@@ -34,10 +34,10 @@ namespace Applet.Nat.Api.Static
                     return lcoDocumentUserResponse;
                 }
                 IRawDocument lioRawDocument;
-                FileInfo lioFileInfo = new FileInfo(vioDocumentsUpload.ivstrName);
+                FileInfo lioFileInfo = new FileInfo(vioDocumentsUpload.ivstrName?? string.Empty);
                 lioRawDocument = getRawDocument(lioFileInfo.Extension.ToLower(), vioDocumentsUpload.ivlngCuit, lioContext);
                 if (!vioDocumentsUpload.ivblnComp ?? false) //sino viene comprimido lo comprimo
-                    vioDocumentsUpload.ivstrData = Format.Compress(vioDocumentsUpload.ivstrData);
+                    vioDocumentsUpload.ivstrData = Format.Compress(vioDocumentsUpload.ivstrData?? string.Empty);
                 lioRawDocument.ivstrRaw = vioDocumentsUpload.ivstrData;
                 lioRawDocument.ivstrName = vioDocumentsUpload.ivstrName;
                 DocumentUser[] lcoDocumentUsers = lioRawDocument.GetDocuments();
@@ -237,14 +237,15 @@ namespace Applet.Nat.Api.Static
                             livstr = string.Empty;
                             break;
                         case "coMessages":
-                            string livstrE = string.Empty, livstrW = string.Empty;
-                            if (lioAuthNode?.cvstrErrors?.Length > 0)
-                                if (lioServiceMapperItem.ivstrformat == "JsonDescriptionType")
-                                    livstrE = JsonConvert.SerializeObject(lioAuthNode.cvstrErrors.Select(x => new { Type = "Error", Description = x }));
-                            if (lioAuthNode?.cvstrWarnings?.Length > 0)
-                                if (lioServiceMapperItem.ivstrformat == "JsonDescriptionType")
-                                    livstrW = JsonConvert.SerializeObject(lioAuthNode.cvstrWarnings.Select(x => new { Type = "Warning", Description = x }));
-                            livstr = livstrE + (string.IsNullOrEmpty(livstrE) || string.IsNullOrEmpty(livstrW) ? string.Empty : ",") + livstrW;
+                            List<object> lcoOs = new List<object>();
+                            if (lioServiceMapperItem.ivstrformat == "JsonDescriptionType")
+                            {
+                                foreach (string livstrError in lioAuthNode?.cvstrErrors ?? Array.Empty<string>())
+                                    lcoOs.Add(new { Type = "Error", Description = livstrError });
+                                foreach (string livstrWarning in lioAuthNode?.cvstrWarnings ?? Array.Empty<string>())
+                                    lcoOs.Add(new { Type = "Warning", Description = livstrWarning });
+                            }
+                            livstr = JsonConvert.SerializeObject(lcoOs);
                             break;
                         default:
                             livstr = string.Empty;

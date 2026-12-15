@@ -18,7 +18,6 @@
 		]
 	},
 	"StatusMessages": {
-		"Messages": [ {coMessages}
-		]
+		"Messages":  {coMessages}
 	}
 }

@@ -73,6 +73,7 @@ namespace Applet.Nat.Api.Br.Models
                     lioDocumentUser = new DocumentUser();
                     lioDocumentUser.ivstrWs = lioServiceMapper.ivstrWs;
                     lioDocumentUser.ivblnTaxInLines = lioServiceMapper.ivblnTaxInLines ?? false;
+                    lioDocumentUser.ivblnCalcNN = lioServiceMapper.ivblnCalcNN ?? false;
                     lioDocumentUser.ivblnCalcPermisoExistente = lioServiceMapper.ivblnCalcPermisoExistente ?? false;
                     lioDocumentUser.ivstrInputData = Format.Compress(Convert.ToBase64String(lioCuit.GetEncoding().GetBytes(livstrRawDocument)));
                     lioDocumentUser.ioDomicilioReceptor = new UxDomicilio();

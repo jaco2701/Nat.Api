@@ -22,6 +22,7 @@ namespace Applet.Nat.Api.Br
         public bool? ivblnCalcPermisoExistente { get; set; }
         public bool? ivblnMapping { get; set; }
         public bool? ivblnSaveOnLoad { get; set; }
+        public bool? ivblnCalcNN { get; set; }
     }
     public class ServiceMapperItem
     {

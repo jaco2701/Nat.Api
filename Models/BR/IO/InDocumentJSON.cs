@@ -207,6 +207,14 @@ namespace Applet.Nat.Api.Br.Models
             foreach (DocumentUser lioDocUser in lcoDocumentUser.Where(x=>string.IsNullOrEmpty(x.ivstrLoadErrors)))
             {
                 lioDocUser.ivblnTaxInLines = lioServiceMapper.ivblnTaxInLines ?? false;
+                lioDocUser.ivblnCalcNN = lioServiceMapper.ivblnCalcNN ?? false;
+                if (lioDocUser.ivblnCalcNN ?? false)
+                {
+                    lioDocUser.ivlngCbte = 0;
+                    ///borrar esto luego de las pruebas OPERA
+                    lioDocUser.ivstrFechaEmision = DateTime.Today.ToString(livstrApiDtmFormat);
+                    lioDocUser.ivstrFechaVtopago = DateTime.Today.ToString(livstrApiDtmFormat);
+                }
                 lioDocUser.ivblnCalcPermisoExistente = lioServiceMapper.ivblnCalcPermisoExistente ?? false;
                 if (!string.IsNullOrEmpty(lioDocUser.ivstrCbteModo))
                 {

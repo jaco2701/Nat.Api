@@ -56,7 +56,7 @@ namespace Applet.Nat.Api.Br.Models
                     Cuit lioCuit = new Cuit(ioDcModel.ivlngCuitEmisor, mioContext, mioConfiguration);
                     mivblPrintable = lioCuit.ioCnfg?.coParameters.FirstOrDefault(x => x.ivstrId == "Print")?.ivstrValue == "1";
                 }
-                return mivblPrintable?? false;
+                return mivblPrintable ?? false;
             }
         }
         public bool ivblnIsitMine { get { return ioDcModel.ivstrSR == "S"; } }
@@ -368,7 +368,7 @@ namespace Applet.Nat.Api.Br.Models
                     if (livnroStatus != 50)
                         return;
                     Save();
-                    new DocumentTracking(mioContext, ioDcModel.ivlngDoc)?.addTrack(10,string.Empty);
+                    new DocumentTracking(mioContext, ioDcModel.ivlngDoc)?.addTrack(10, string.Empty);
                 }
                 ioDcModel.ivnroStatus = livnroStatus;
                 Save();
@@ -426,12 +426,14 @@ namespace Applet.Nat.Api.Br.Models
                 HttpClient lioHttpClient = new HttpClient();
                 lioHttpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                 //lioHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.Default.GetBytes(livstrApiWeatherCredentials)));
+                livstr = $"{ioDcModel.ivlngCuitEmisor}\\V{ioDcModel.ivnroTemplateVersion}\\{ioDcModel.ivlngCuitEmisor}_{ioDcModel.ivnroTipo}.rpt";
+                LogHelper.writeinfo($"template path: {livstr}", ListHelper.GetValue("FORMAT", "VERBOSE", mioContext) == "1");
                 HttpResponseMessage lioResponse = await lioHttpClient.PostAsJsonAsync(
                     ListHelper.GetValue("PATH", "rpt", this.mioContext),
                     new PrintRequest
                     {
                         ivstrB64Document = Convert.ToBase64String(Encoding.UTF8.GetBytes(lioXmlDocument.OuterXml)),
-                        ivstrTemplatePath = $"{ioDcModel.ivlngCuitEmisor}\\V{ioDcModel.ivnroTemplateVersion}\\{ioDcModel.ivlngCuitEmisor}_{ioDcModel.ivnroTipo}.rpt"
+                        ivstrTemplatePath = livstr
                     });
                 string livstrResponse = lioResponse.Content.ReadAsStringAsync().Result;
                 if (!lioResponse.IsSuccessStatusCode)
@@ -478,7 +480,7 @@ namespace Applet.Nat.Api.Br.Models
                 default: throw new Exception(Resources.lioE_Svc_No);
             }
             iTribDocument.SetData(ioDocumentUser);
-            iTribDocument.ivblnCalcNN = ioDcModel.ivlngCbte == 0;
+            iTribDocument.ivblnCalcNN = ioDocumentUser.ivblnCalcNN ?? false;
         }
         private long NN()
         {
