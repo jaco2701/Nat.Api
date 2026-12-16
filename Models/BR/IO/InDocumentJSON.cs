@@ -204,7 +204,7 @@ namespace Applet.Nat.Api.Br.Models
             }
 
             short livnroI = 0;
-            foreach (DocumentUser lioDocUser in lcoDocumentUser.Where(x=>string.IsNullOrEmpty(x.ivstrLoadErrors)))
+            foreach (DocumentUser lioDocUser in lcoDocumentUser.Where(x => string.IsNullOrEmpty(x.ivstrLoadErrors)))
             {
                 lioDocUser.ivblnTaxInLines = lioServiceMapper.ivblnTaxInLines ?? false;
                 lioDocUser.ivblnCalcNN = lioServiceMapper.ivblnCalcNN ?? false;
@@ -265,6 +265,14 @@ namespace Applet.Nat.Api.Br.Models
             Dictionary<string, XmlNode> lcoXmlNodesToClone = new Dictionary<string, XmlNode>();
             Dictionary<string, string> lcoParentXPaths = new Dictionary<string, string>();
             DocumentUser lioDocumentUser = lcoDocuments[0];
+            if (lioDocumentUser == null)
+                throw new Exception($"Documento {Resources.lioE_ObjectNoM}");
+            if (lioServiceMapper.ivblnCalcNN ?? false)
+            {
+                lioDocumentUser.ivlngCbte = long.Parse(ivstrKey.Split('_').Length>3 ? ivstrKey.Split('_')[3] : "0");
+                lioDocumentUser.ivstrFechaEmision = DateTime.Today.ToString(ListHelper.GetValue("Format", "XmlDtm", mioContext));
+                lioDocumentUser.ivstrFechaVtopago = DateTime.Today.ToString(ListHelper.GetValue("Format", "XmlDtm", mioContext));
+            }
             string[] lcvstrPropertyValues;
             string livstrPropName, livstrParentPropName, livstrChildPropName, livstrParentXPath;
             string? livstrPropRawValue;
@@ -277,7 +285,7 @@ namespace Applet.Nat.Api.Br.Models
             XmlNode? lioNode, lioSourceNode, lioNewNode, lioParentContainerNode, lioCurrentParentNode;
             bool livblnIsCollection;
             // diccionario con padres de colecciones y sus xPaths
-            foreach (ServiceMapperItem lioMapperItem in lioServiceMapper.coItems?? [])
+            foreach (ServiceMapperItem lioMapperItem in lioServiceMapper.coItems ?? [])
             {
                 if (string.IsNullOrEmpty(lioMapperItem.ivstrProperty)) continue;
                 lcvstrPropertyValues = lioMapperItem.ivstrProperty.Split('.');
@@ -285,7 +293,7 @@ namespace Applet.Nat.Api.Br.Models
                 lcoParentXPaths[lcvstrPropertyValues[0]] = lioMapperItem.coXPaths[0].ivstrData;
             }
             // CAMPOS
-            foreach (ServiceMapperItem lioMapperItem in lioServiceMapper.coItems?? [])
+            foreach (ServiceMapperItem lioMapperItem in lioServiceMapper.coItems ?? [])
             {
                 if (string.IsNullOrEmpty(lioMapperItem.ivstrProperty)) continue;
                 if (lioMapperItem.coXPaths == null || lioMapperItem.coXPaths.Length == 0) continue;
@@ -297,18 +305,9 @@ namespace Applet.Nat.Api.Br.Models
                         livstrPropName = lcvstrPropertyValues[0];
                         if (livstrPropName.StartsWith("co")) continue;
                         lioPropInfo = typeof(DocumentUser).GetProperty(livstrPropName);
-                        if (lioPropInfo == null && (string.IsNullOrEmpty(lioMapperItem.ivstrCoord) || !lioMapperItem.ivstrCoord.Contains("FIX")))
-                        {
-                            lioSbErrors.AppendLine($"Propiedad {lioMapperItem.ivstrProperty} {Resources.lioE_ObjectNoF}");
-                            continue;
-                        }
-                        if (lioPropInfo == null)
-                            livstrPropRawValue = null;
-                        else
-                        {
-                            lioPropValue = lioPropInfo.GetValue(lioDocumentUser);
-                            livstrPropRawValue = lioMapperItem.FormatPropertyValue(lioPropValue?.ToString() ?? string.Empty);
-                        }
+                        if (lioPropInfo == null) continue;
+                        lioPropValue = lioPropInfo.GetValue(lioDocumentUser);
+                        livstrPropRawValue = lioMapperItem.FormatPropertyValue(lioPropValue?.ToString() ?? string.Empty);
                         if (lioMapperItem.ivblnRequired ?? false && string.IsNullOrEmpty(livstrPropRawValue))
                         {
                             lioSbErrors.AppendLine($"Valor de propiedad {lioMapperItem.ivstrProperty} {Resources.lioE_ObjectNoM}");
@@ -455,7 +454,7 @@ namespace Applet.Nat.Api.Br.Models
                                             continue;
                                         }
 
-                                        lioNewNode.InnerText = livstrPropRawValue??string.Empty;
+                                        lioNewNode.InnerText = livstrPropRawValue ?? string.Empty;
                                     }
                                     catch (Exception lioE)
                                     {
@@ -499,14 +498,14 @@ namespace Applet.Nat.Api.Br.Models
                             {
                                 try
                                 {
-                                    string livstrTargetXPath = lioXPath?.ivstrData?.Replace("{N}", "1")??string.Empty;
+                                    string livstrTargetXPath = lioXPath?.ivstrData?.Replace("{N}", "1") ?? string.Empty;
                                     lioNode = lioXmlToPrinter.SelectSingleNode(livstrTargetXPath, lioNsMngr);
                                     if (lioNode == null)
                                     {
                                         lioSbErrors.AppendLine($"XPath {lioMapperItem.ivstrProperty} {Resources.lioE_ObjectNoM}");
                                         continue;
                                     }
-                                    lioNode.InnerText = livstrPropRawValue??string.Empty;
+                                    lioNode.InnerText = livstrPropRawValue ?? string.Empty;
                                 }
                                 catch (Exception lioE)
                                 {
@@ -590,7 +589,7 @@ namespace Applet.Nat.Api.Br.Models
         }
         private void SetPropertyValue(object vioTargetObj, PropertyInfo vioPropInfo, ServiceMapperItem vioMapperItem, string? vivstrRawValue)
         {
-            string? livstrFormatted = vioMapperItem.FormatPropertyValue(vivstrRawValue??string.Empty);
+            string? livstrFormatted = vioMapperItem.FormatPropertyValue(vivstrRawValue ?? string.Empty);
             if (string.IsNullOrEmpty(livstrFormatted) && vioPropInfo.PropertyType != typeof(string)) return;
 
             Type lioTargetType = Nullable.GetUnderlyingType(vioPropInfo.PropertyType) ?? vioPropInfo.PropertyType;

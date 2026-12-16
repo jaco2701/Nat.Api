@@ -458,7 +458,7 @@ namespace Applet.Nat.Api.Br.Models
                           lioE.Message
                         );
                 LogHelper.write(lioE);
-                throw new Exception($"{Resources.lioE_PrintNo}: {lioE.Message}");
+                throw new Exception($"{Resources.lioE_PrintNo}");
             }
         }
         public UxAuth GetAuth()
